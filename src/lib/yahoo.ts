@@ -1004,6 +1004,34 @@ export async function getQuote(symbol: string): Promise<Quote | null> {
   };
 }
 
+export type LivePrice = {
+  price: number;
+  previousClose: number | null;
+};
+
+/** Lightweight latest-price lookup (one-day chart meta only, no history). */
+export async function getLivePrice(symbol: string): Promise<LivePrice | null> {
+  const url = new URL(
+    `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}`
+  );
+  url.searchParams.set("range", "1d");
+  url.searchParams.set("interval", "1d");
+
+  const res = await fetch(url, {
+    headers: { "User-Agent": USER_AGENT },
+    next: { revalidate: 0 },
+  });
+  if (!res.ok) return null;
+
+  const json = await res.json();
+  const meta = json?.chart?.result?.[0]?.meta;
+  const price = meta?.regularMarketPrice;
+  if (typeof price !== "number" || !Number.isFinite(price) || price <= 0) return null;
+
+  const prev = meta.previousClose ?? meta.chartPreviousClose ?? null;
+  return { price, previousClose: typeof prev === "number" && prev > 0 ? prev : null };
+}
+
 /**
  * USD value of one unit of `currencyCode` (e.g. ~0.0064 for JPY) — multiply a
  * dollar-shaped figure quoted in that currency by this to get its USD

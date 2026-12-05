@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import BuffettPortrait from "./BuffettPortrait";
 import Principles from "./Principles";
+import SkipAnimation from "./SkipAnimation";
 
-const HEADER_OFFSET = 80; // sticky site header height
+const HEADER_OFFSET = 54; // sticky site header height
 const TRACK_VH = 150; // total scroll track; the stage is pinned for (TRACK_VH - 100)vh of it
 // Timeline, as a share of the scroll from "section enters the bottom of the screen"
 // to "pin releases". Drawing starts the moment the section appears.
@@ -125,6 +126,7 @@ export default function Philosophy() {
     <>
       {/* Tall track: while scrolling through it, the stage stays pinned on screen. */}
       <div ref={wrapRef} className="relative" style={{ height: `${TRACK_VH}vh` }}>
+        <SkipAnimation trackRef={wrapRef} />
         <div
           ref={stageRef}
           className="sticky flex items-center"

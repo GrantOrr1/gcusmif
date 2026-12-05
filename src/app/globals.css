@@ -180,7 +180,42 @@ body {
   accent-color: var(--brand);
 }
 
+/* Header logo: gradient rule under the wordmark, panning in step with .text-shimmer. */
+.smif-logo-rule {
+  background-image: linear-gradient(
+    90deg,
+    var(--brand) 0%,
+    var(--brand-hover) 25%,
+    var(--positive) 50%,
+    var(--brand-hover) 75%,
+    var(--brand) 100%
+  );
+  background-size: 200% auto;
+  animation: gradient-pan 8s linear infinite;
+}
+
+/* Same shimmer, with fixed light tones so it reads on dark photo backgrounds in either theme. */
+.text-shimmer-light {
+  background-image: linear-gradient(
+    90deg,
+    #c4b5fd 0%,
+    #a78bfa 25%,
+    #4ade80 50%,
+    #a78bfa 75%,
+    #c4b5fd 100%
+  );
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: gradient-pan 8s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .smif-logo-rule,
+  .text-shimmer-light {
+    animation: none;
+  }
   .reveal {
     transform: none;
     transition: opacity 400ms ease-out;

@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import SmifLogo from "@/components/SmifLogo";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -18,6 +18,7 @@ const BASE_TABS = [
   { href: "/reports", label: "Reports" },
   { href: "/team", label: "Team" },
   { href: "/donate", label: "Donate" },
+  { href: "/applications", label: "Applications" },
 ];
 
 function isActive(pathname: string, href: string) {
@@ -155,22 +156,16 @@ export default function Header() {
     BASE_TABS[5],
     ...(otherItems.length > 0 ? [{ href: "/other", label: "Analyst Tools" }] : []),
     BASE_TABS[6],
+    BASE_TABS[7],
   ];
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-surface/95 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
+      <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-1.5 sm:px-6">
         <Link href="/" className="flex items-center gap-2 font-semibold text-foreground">
-          <Image
-            src="/images/smif-logo-square.png"
-            alt="SMIF — Student Managed Investment Fund, Grand Canyon University"
-            width={1080}
-            height={1080}
-            loading="eager"
-            className="h-[52.8px] w-[52.8px] rounded-xl border border-border"
-          />
+          <SmifLogo />
           <span className="rounded-full border border-border px-1.5 py-0.5 text-[10px] font-medium text-muted">
-            Beta 2.9
+            Beta 3.0
           </span>
         </Link>
 
@@ -184,7 +179,7 @@ export default function Header() {
                   <Link
                     href={tab.href}
                     className={`rounded-md px-[13.2px] py-[8.8px] text-[15.4px] font-medium transition-colors ${
-                      active ? "text-brand" : "text-muted hover:text-foreground"
+                      active ? "text-brand" : "text-muted hover:text-brand"
                     }`}
                   >
                     {tab.label}
@@ -220,7 +215,7 @@ export default function Header() {
                   <Link
                     href={tab.href}
                     className={`relative rounded-md px-[13.2px] py-[8.8px] text-[15.4px] font-medium transition-colors ${
-                      coverageActive ? "text-brand" : "text-muted hover:text-foreground"
+                      coverageActive ? "text-brand" : "text-muted hover:text-brand"
                     }`}
                   >
                     {tab.label}
@@ -260,7 +255,7 @@ export default function Header() {
                 <div key={tab.href} className="group relative">
                   <span
                     className={`cursor-default rounded-md px-[13.2px] py-[8.8px] text-[15.4px] font-medium transition-colors ${
-                      otherActive ? "text-brand" : "text-muted hover:text-foreground"
+                      otherActive ? "text-brand" : "text-muted hover:text-brand"
                     }`}
                   >
                     {tab.label}
@@ -287,7 +282,7 @@ export default function Header() {
                 key={tab.href}
                 href={tab.href}
                 className={`relative rounded-md px-[13.2px] py-[8.8px] text-[15.4px] font-medium transition-colors ${
-                  active ? "text-brand" : "text-muted hover:text-foreground"
+                  active ? "text-brand" : "text-muted hover:text-brand"
                 }`}
               >
                 {tab.label}

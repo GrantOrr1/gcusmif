@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { getPortfolioData } from "@/lib/portfolio";
 import {
   getPortfolioPerformance,
@@ -8,6 +7,7 @@ import {
 import HeroCarousel from "@/components/HeroCarousel";
 import StatBox from "@/components/home/StatBox";
 import WelcomeBackModal from "@/components/home/WelcomeBackModal";
+import HomeHeroText from "@/components/home/HomeHeroText";
 
 const HERO_SLIDES = [
   {
@@ -68,31 +68,7 @@ export default async function Home() {
         <HeroCarousel slides={HERO_SLIDES} />
         <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/50 to-black/70" />
 
-        <div className="relative mx-auto max-w-6xl px-4 py-28 text-center sm:px-6">
-          <h1 className="text-4xl font-bold tracking-tight text-white sm:text-5xl">
-            Grand Canyon University
-            <br />
-            Student Managed Investment Fund
-          </h1>
-          <p className="mx-auto mt-4 max-w-2xl text-lg text-slate-200">
-            A student-run equity portfolio, managed with institutional
-            discipline and tracked live for our analysts and the public.
-          </p>
-          <div className="mt-8 flex justify-center gap-3">
-            <Link
-              href="/portfolio"
-              className="rounded-md bg-brand px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-hover"
-            >
-              View Portfolio
-            </Link>
-            <Link
-              href="/about"
-              className="rounded-md border border-white/40 px-5 py-2.5 text-sm font-semibold text-white hover:bg-white/10"
-            >
-              Read About Us
-            </Link>
-          </div>
-        </div>
+        <HomeHeroText />
       </section>
 
       <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">

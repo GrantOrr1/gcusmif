@@ -1,4 +1,5 @@
 import * as XLSX from "xlsx";
+import { getLivePrice, type LivePrice } from "./yahoo";
 
 export type Holding = {
   ticker: string;
@@ -318,10 +319,20 @@ function computeYtdPortfolioReturn(holdings: YtdHolding[]): number | null {
   return any && paid !== 0 ? current / paid - 1 : null;
 }
 
+/** A position sold during the year, as listed under "Positions Sold YTD". */
+type YtdSoldPosition = {
+  sector: string | null;
+  costAtJan1: number | null;
+  proceeds: number | null;
+};
+
 function parseYtdSheet(rows: Row[]): {
   ytdHoldings: YtdHolding[];
   ytdSectorPerformance: YtdSectorPerformance[];
   ytdPortfolioReturn: number | null;
+  /** The Total row's Jan 1 cost basis (the YTD return's fixed denominator). */
+  ytdTotalPaid: number | null;
+  ytdSold: YtdSoldPosition[];
 } {
   let holdingsRun: HeaderCell[] | undefined;
   let holdingsRowIndex = -1;
@@ -330,6 +341,9 @@ function parseYtdSheet(rows: Row[]): {
   // The "Total" row below the holdings carries the sheet's official YTD
   // totals — its cost basis folds in positions sold during the year.
   let totalRowIndex = -1;
+  // "Positions Sold YTD" reuses the "Ticker" header label further down.
+  let soldRun: HeaderCell[] | undefined;
+  let soldRowIndex = -1;
 
   rows.forEach((row, rowIndex) => {
     const runs = getRuns(row);
@@ -338,6 +352,15 @@ function parseYtdSheet(rows: Row[]): {
       if (!holdingsRun && texts.some((t) => /^tickers?$/.test(t))) {
         holdingsRun = run;
         holdingsRowIndex = rowIndex;
+      } else if (
+        holdingsRun &&
+        !soldRun &&
+        rowIndex > holdingsRowIndex &&
+        texts.some((t) => /^tickers?$/.test(t)) &&
+        texts.some((t) => t === "proceeds")
+      ) {
+        soldRun = run;
+        soldRowIndex = rowIndex;
       }
       if (holdingsRun && totalRowIndex === -1 && rowIndex > holdingsRowIndex && texts.includes("total")) {
         totalRowIndex = rowIndex;
@@ -418,16 +441,181 @@ function parseYtdSheet(rows: Row[]): {
   // positions sold during the year, which a plain sum of the still-held rows
   // would miss. Fall back to that plain sum if the row isn't there.
   let ytdPortfolioReturn = computeYtdPortfolioReturn(ytdHoldings);
+  let ytdTotalPaid: number | null = null;
   if (holdingsRun && totalRowIndex !== -1) {
     const totalRow = rows[totalRowIndex];
     const paidCol = findCol(holdingsRun, /total price paid/i);
     const currentCol = findCol(holdingsRun, /total current price/i);
     const paid = paidCol !== undefined ? cellNumber(totalRow[paidCol]) : null;
     const current = currentCol !== undefined ? cellNumber(totalRow[currentCol]) : null;
-    if (paid && current !== null) ytdPortfolioReturn = current / paid - 1;
+    if (paid && current !== null) {
+      ytdPortfolioReturn = current / paid - 1;
+      ytdTotalPaid = paid;
+    }
   }
 
-  return { ytdHoldings, ytdSectorPerformance, ytdPortfolioReturn };
+  const ytdSold: YtdSoldPosition[] = [];
+  if (soldRun) {
+    const tickerCol = findCol(soldRun, /^tickers?$/i)!;
+    const sectorCol = findCol(soldRun, /^sector$/i);
+    const costCol = findCol(soldRun, /cost at jan/i);
+    const proceedsCol = findCol(soldRun, /^proceeds$/i);
+    for (let r = soldRowIndex + 1; r < rows.length; r++) {
+      const row = rows[r];
+      if (!cellText(row?.[tickerCol])) break;
+      ytdSold.push({
+        sector: sectorCol !== undefined ? cellText(row[sectorCol]) || null : null,
+        costAtJan1: costCol !== undefined ? cellNumber(row[costCol]) : null,
+        proceeds: proceedsCol !== undefined ? cellNumber(row[proceedsCol]) : null,
+      });
+    }
+  }
+
+  return { ytdHoldings, ytdSectorPerformance, ytdPortfolioReturn, ytdTotalPaid, ytdSold };
+}
+
+// ---------------------------------------------------------------------------
+// Live prices
+//
+// The workbook's prices come from Excel's Stocks data type, which only
+// refreshes while someone has the file open — Dropbox just stores the last
+// saved values. So the sheet is treated as the source of *positions* (tickers,
+// shares, cost basis, sales) and current prices are pulled live from Yahoo,
+// then every derived figure is recomputed with the sheet's own formulas.
+// Any ticker whose live quote can't be fetched keeps the sheet's price.
+// ---------------------------------------------------------------------------
+
+const LIVE_PRICE_CONCURRENCY = 6;
+// A live price this far from the sheet's (either way) is more likely a ticker
+// mismatch than a real move; keep the sheet value rather than trust it.
+const MAX_LIVE_PRICE_RATIO = 3;
+
+const isCash = (sector: string | null) => sector?.trim().toUpperCase() === "CASH";
+
+async function fetchLivePrices(tickers: string[]): Promise<Map<string, LivePrice>> {
+  const unique = [...new Set(tickers.map((t) => t.trim().toUpperCase()).filter(Boolean))];
+  const prices = new Map<string, LivePrice>();
+  let next = 0;
+  async function worker() {
+    while (next < unique.length) {
+      const ticker = unique[next++];
+      const quote = await getLivePrice(ticker).catch(() => null);
+      if (quote) prices.set(ticker, quote);
+    }
+  }
+  await Promise.all(
+    Array.from({ length: Math.min(LIVE_PRICE_CONCURRENCY, unique.length) }, worker)
+  );
+  return prices;
+}
+
+function applyLivePrices(
+  data: Omit<PortfolioData, "lastUpdated">,
+  ytdExtras: { ytdTotalPaid: number | null; ytdSold: YtdSoldPosition[] },
+  prices: Map<string, LivePrice>
+): void {
+  const skipped = new Set<string>();
+  function live(ticker: string, sector: string | null, sheetPrice: number | null) {
+    if (isCash(sector)) return null;
+    const quote = prices.get(ticker.trim().toUpperCase());
+    if (!quote) {
+      skipped.add(ticker);
+      return null;
+    }
+    if (sheetPrice !== null && sheetPrice > 0) {
+      const ratio = quote.price / sheetPrice;
+      if (ratio > MAX_LIVE_PRICE_RATIO || ratio < 1 / MAX_LIVE_PRICE_RATIO) {
+        skipped.add(ticker);
+        return null;
+      }
+    }
+    return quote;
+  }
+
+  // --- Portfolio tab ---
+  const { summary, holdings, sectorAllocation } = data;
+  let totalDelta = 0;
+  const sectorDelta = new Map<string, number>();
+  for (const h of holdings) {
+    const quote = live(h.ticker, h.sector, h.currentPrice);
+    if (!quote) continue;
+    h.currentPrice = quote.price;
+    if (h.pricePaid) h.percentChange = quote.price / h.pricePaid - 1;
+    if (h.quantity !== null) {
+      const newValue = quote.price * h.quantity;
+      if (h.totalValue !== null) {
+        const delta = newValue - h.totalValue;
+        totalDelta += delta;
+        if (h.sector) sectorDelta.set(h.sector, (sectorDelta.get(h.sector) ?? 0) + delta);
+      }
+      h.totalValue = newValue;
+    }
+  }
+
+  if (summary.totalValue !== null) {
+    const oldTotal = summary.totalValue;
+    const newTotal = oldTotal + totalDelta;
+    summary.totalValue = newTotal;
+    if (summary.totalValuePaid) summary.percentChange = newTotal / summary.totalValuePaid - 1;
+    // Sheet: Total Value / (fixed realized-adjusted basis) - 1. Recover that
+    // basis from the saved values, then apply it to the live total.
+    if (summary.percentChangeInclRealized !== null && summary.percentChangeInclRealized !== -1) {
+      const basis = oldTotal / (summary.percentChangeInclRealized + 1);
+      if (basis) summary.percentChangeInclRealized = newTotal / basis - 1;
+    }
+    // Sheet: Capital = SUMIF(sector, Total Value); % = Capital / (Total Value + Cash).
+    const denominator = newTotal + (summary.cash ?? 0);
+    for (const s of sectorAllocation) {
+      if (s.capital === null) continue;
+      s.capital += sectorDelta.get(s.sector) ?? 0;
+      if (denominator) s.percentOfPortfolio = s.capital / denominator;
+    }
+  }
+
+  // --- YTD tab ---
+  let ytdDelta = 0;
+  for (const h of data.ytdHoldings) {
+    const quote = live(h.ticker, h.sector, h.priceToday);
+    if (!quote) continue;
+    h.priceToday = quote.price;
+    if (h.priceJan1) h.percentChange = quote.price / h.priceJan1 - 1;
+    if (quote.previousClose) h.dayChangePercent = quote.price / quote.previousClose - 1;
+    if (h.shares !== null) {
+      const newValue = quote.price * h.shares;
+      if (h.totalCurrentPrice !== null) ytdDelta += newValue - h.totalCurrentPrice;
+      h.totalCurrentPrice = newValue;
+    }
+  }
+
+  // Sheet Total row: SUM(held current) / fixed Jan 1 basis - 1.
+  if (ytdExtras.ytdTotalPaid && data.ytdPortfolioReturn !== null) {
+    data.ytdPortfolioReturn += ytdDelta / ytdExtras.ytdTotalPaid;
+  } else {
+    data.ytdPortfolioReturn = computeYtdPortfolioReturn(data.ytdHoldings);
+  }
+
+  // Sheet sector % = (held current + sold proceeds) / (held cost + sold cost at Jan 1) - 1.
+  for (const s of data.ytdSectorPerformance) {
+    let current = 0;
+    let paid = 0;
+    for (const h of data.ytdHoldings) {
+      if (h.sector !== s.sector) continue;
+      current += h.totalCurrentPrice ?? 0;
+      paid += h.totalPricePaid ?? 0;
+    }
+    for (const sold of ytdExtras.ytdSold) {
+      if (sold.sector !== s.sector) continue;
+      current += sold.proceeds ?? 0;
+      paid += sold.costAtJan1 ?? 0;
+    }
+    s.percentChange = paid ? current / paid - 1 : 0;
+  }
+
+  if (skipped.size) {
+    console.warn(
+      `Live prices unavailable for ${[...skipped].join(", ")}; using spreadsheet values.`
+    );
+  }
 }
 
 function toDirectDropboxUrl(url: string): string {
@@ -485,15 +673,20 @@ async function loadPortfolioData(): Promise<PortfolioData> {
   let ytdHoldings: YtdHolding[] = [];
   let ytdSectorPerformance: YtdSectorPerformance[] = [];
   let ytdPortfolioReturn: number | null = null;
+  let ytdExtras: { ytdTotalPaid: number | null; ytdSold: YtdSoldPosition[] } = {
+    ytdTotalPaid: null,
+    ytdSold: [],
+  };
   if (ytdSheetName) {
     const ytdRows = sheetToRows(workbook, ytdSheetName);
     const parsed = parseYtdSheet(ytdRows);
     ytdHoldings = parsed.ytdHoldings;
     ytdSectorPerformance = parsed.ytdSectorPerformance;
     ytdPortfolioReturn = parsed.ytdPortfolioReturn;
+    ytdExtras = { ytdTotalPaid: parsed.ytdTotalPaid, ytdSold: parsed.ytdSold };
   }
 
-  return {
+  const data = {
     summary,
     holdings,
     soldHoldings,
@@ -501,8 +694,15 @@ async function loadPortfolioData(): Promise<PortfolioData> {
     ytdHoldings,
     ytdSectorPerformance,
     ytdPortfolioReturn,
-    lastUpdated: new Date().toISOString(),
   };
+
+  const tickers = [...holdings, ...ytdHoldings]
+    .filter((h) => !isCash(h.sector))
+    .map((h) => h.ticker);
+  const prices = await fetchLivePrices(tickers);
+  applyLivePrices(data, ytdExtras, prices);
+
+  return { ...data, lastUpdated: new Date().toISOString() };
 }
 
 export async function getPortfolioData(): Promise<PortfolioData> {

@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { SCENES, type Scene, type Tone } from "./storyScenes";
+import SkipAnimation from "./SkipAnimation";
 
-const HEADER_OFFSET = 80;
+const HEADER_OFFSET = 54;
 const SCENE_VH = 60; // scroll distance per chapter while pinned
 const TRACK_VH = 100 + SCENES.length * SCENE_VH;
 const STROKE_SPAN = 0.18;
@@ -134,6 +135,7 @@ export default function AnalystStory() {
 
   return (
     <div ref={wrapRef} className="relative" style={{ height: `${TRACK_VH}vh` }}>
+      <SkipAnimation trackRef={wrapRef} label="Skip the 9 chapters" />
       <div className="sticky flex items-center" style={{ top: HEADER_OFFSET, height: `calc(100vh - ${HEADER_OFFSET}px)` }}>
         <div className="grid w-full items-center gap-6 lg:grid-cols-[1fr_1.45fr] lg:gap-14">
           {/* caption + chapter rail */}
