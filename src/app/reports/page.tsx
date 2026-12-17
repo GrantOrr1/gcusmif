@@ -1,5 +1,5 @@
 import { auth } from "@/auth";
-import { TEAM } from "@/data/team";
+import { getTeam } from "@/lib/teamStore";
 import { isSamePerson, hasPortfolioManagerAccess } from "@/lib/team";
 import { SECTOR_INFO } from "@/lib/sectors";
 import { REPORTS } from "@/data/reports";
@@ -17,7 +17,7 @@ export const metadata = {
 
 export default async function ReportsPage() {
   const session = await auth();
-  const me = TEAM.find((m) => isSamePerson(session?.user?.name, m));
+  const me = getTeam().find((m) => isSamePerson(session?.user?.name, m));
 
   const canUpload = !!me;
   const isPortfolioManager = hasPortfolioManagerAccess(me);
@@ -63,7 +63,7 @@ export default async function ReportsPage() {
         </div>
         {canUpload && (
           <UploadReportForm
-            teamMembers={TEAM.filter((m) => m.name !== me?.name).map((m) => ({
+            teamMembers={getTeam().filter((m) => m.name !== me?.name).map((m) => ({
               name: m.name,
               role: m.role,
             }))}

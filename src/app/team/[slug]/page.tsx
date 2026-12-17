@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { auth } from "@/auth";
-import { teamBySlug, slugifyName, teammatesInSector, sectorHeads, isSamePerson } from "@/lib/team";
+import { slugifyName, isSamePerson } from "@/lib/team";
+import { teamBySlug, teammatesInSector, sectorHeads } from "@/lib/teamStore";
 import { getEffectiveProfile } from "@/lib/teamProfile";
 import { getPortfolioData } from "@/lib/portfolio";
 import { listCoverageForPerson } from "@/lib/coverageStore";
@@ -15,6 +16,7 @@ import EmailBadge from "@/components/team/EmailBadge";
 import SubstackBadge from "@/components/team/SubstackBadge";
 import ProfileEditor from "@/components/team/ProfileEditor";
 import { REPORT_TYPE_LABELS } from "@/lib/reportTypes";
+import { MARKETING_TEAM } from "@/lib/teamPositions";
 
 export default async function PersonPage({ params }: PageProps<"/team/[slug]">) {
   const { slug } = await params;
@@ -61,6 +63,11 @@ export default async function PersonPage({ params }: PageProps<"/team/[slug]">) 
             <p className="text-brand">{person.role}</p>
             {person.sector && !person.role.includes(person.sector) && (
               <p className="text-sm text-muted">{person.sector}</p>
+            )}
+            {person.marketingOutreach && person.role !== MARKETING_TEAM && (
+              <p className="mt-1.5 inline-block rounded-full bg-brand/10 px-2.5 py-0.5 text-[12px] font-medium text-brand">
+                {MARKETING_TEAM}
+              </p>
             )}
             <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted">
               {profile.bio ?? "Bio coming soon."}

@@ -1,5 +1,5 @@
 import { auth } from "@/auth";
-import { TEAM } from "@/data/team";
+import { getTeam } from "@/lib/teamStore";
 import { isSamePerson, hasContentEditorAccess } from "@/lib/team";
 import { listCalendarEvents } from "@/lib/calendarStore";
 import { listRecurringEvents, listRecurringExceptions } from "@/lib/recurringEvents";
@@ -12,7 +12,7 @@ export const metadata = {
 
 export default async function CalendarPage() {
   const session = await auth();
-  const me = TEAM.find((m) => isSamePerson(session?.user?.name, m));
+  const me = getTeam().find((m) => isSamePerson(session?.user?.name, m));
 
   if (!session) {
     return (

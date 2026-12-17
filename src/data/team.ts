@@ -7,9 +7,17 @@ export type TeamMember = {
   linkedinUrl?: string;
   email?: string;
   substackUrl?: string;
+  /** On the Marketing & Outreach Team, in addition to (or instead of) a sector position. */
+  marketingOutreach?: boolean;
 };
 
-export const TEAM: TeamMember[] = [
+/**
+ * The roster as it stood when the team moved into the database. It is only used
+ * once, to seed the `team_members` table the first time the site starts against
+ * an empty database. After that, the roster is managed on the site at
+ * /manage-team, and editing this list has no effect.
+ */
+export const TEAM_SEED: TeamMember[] = [
   { name: "Colby Schmidt", role: "Portfolio Manager", email: "cschmidt34@my.gcu.edu" },
   {
     name: "Carson Maxey",
@@ -26,7 +34,7 @@ export const TEAM: TeamMember[] = [
   { name: "Grant Orr", role: "Senior Analyst", sector: "Healthcare", email: "gorr@my.gcu.edu" },
   { name: "Jasmina Wessels", role: "Analyst", sector: "Healthcare" },
   { name: "Leon Ray", role: "Analyst", sector: "Healthcare", email: "LRay22@my.gcu.edu" },
-  { name: "Maya Jacobs", role: "Analyst", sector: "Healthcare" },
+  { name: "Maya Jacobs", role: "Analyst", sector: "Healthcare", marketingOutreach: true },
   { name: "Ben Hughs", role: "Analyst", sector: "TMT" },
   { name: "Sam Kingsbury", role: "Analyst", sector: "Energy" },
   { name: "Victor Estrada Leon", role: "Analyst", sector: "Energy" },
@@ -34,7 +42,7 @@ export const TEAM: TeamMember[] = [
   { name: "Yakob Tsige Leggesse", role: "Analyst", sector: "Industrials" },
   { name: "Damon Harris", role: "Analyst", sector: "Industrials" },
   { name: "Freddy Escarrega", role: "Analyst", sector: "Consumer" },
-  { name: "Maddy Field", role: "Analyst", sector: "Consumer" },
+  { name: "Maddy Field", role: "Analyst", sector: "Consumer", marketingOutreach: true },
   { name: "Braden TeWinkel", role: "Analyst", sector: "Industrials" },
   { name: "Jada Wright", role: "Analyst", sector: "Consumer" },
   { name: "Jayden Nelson", role: "Analyst", sector: "TMT" },

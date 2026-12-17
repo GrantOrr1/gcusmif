@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
-import { TEAM } from "@/data/team";
+import { getTeam } from "@/lib/teamStore";
 import { isSamePerson, hasPortfolioManagerAccess } from "@/lib/team";
 import { getPortfolioData } from "@/lib/portfolio";
 import { sectorByCode } from "@/lib/sectors";
@@ -12,7 +12,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const me = TEAM.find((m) => isSamePerson(session.user?.name, m));
+  const me = getTeam().find((m) => isSamePerson(session.user?.name, m));
   if (!me) {
     return NextResponse.json({ error: "No matching team profile" }, { status: 403 });
   }
@@ -53,8 +53,8 @@ export async function POST(req: NextRequest) {
   const assignedTo: string[] = [];
   for (const n of requestedAssignees) {
     const target = isPortfolioManager
-      ? TEAM.find((m) => m.name === n)
-      : TEAM.find((m) => m.name === n && m.sector === me.sector);
+      ? getTeam().find((m) => m.name === n)
+      : getTeam().find((m) => m.name === n && m.sector === me.sector);
     if (!target) {
       return NextResponse.json(
         {

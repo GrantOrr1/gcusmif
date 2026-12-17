@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { auth } from "@/auth";
-import { TEAM } from "@/data/team";
+import { getTeam } from "@/lib/teamStore";
 import { isSamePerson, hasPortfolioManagerAccess, slugifyName } from "@/lib/team";
 import { getLedgerPortfolioData } from "@/lib/ledgerPortfolio";
 import { getLedgerPortfolioPerformance } from "@/lib/ledgerPerformance";
@@ -23,7 +23,7 @@ export const metadata = {
 
 export default async function PortTestPage() {
   const session = await auth();
-  const me = TEAM.find((m) => isSamePerson(session?.user?.name, m));
+  const me = getTeam().find((m) => isSamePerson(session?.user?.name, m));
 
   if (!me || !hasPortfolioManagerAccess(me)) {
     return (
@@ -46,7 +46,7 @@ export default async function PortTestPage() {
   ]);
   const dailyReturn = dailyReturnFromSeries(fiveDaySeries);
   const weeklyReturn = weeklyReturnFromSeries(fiveDaySeries);
-  const portfolioManager = TEAM.find((m) => m.role === "Portfolio Manager");
+  const portfolioManager = getTeam().find((m) => m.role === "Portfolio Manager");
 
   const topMovers = holdings
     .map((h) => {

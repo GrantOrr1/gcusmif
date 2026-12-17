@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
-import { TEAM } from "@/data/team";
+import { getTeam } from "@/lib/teamStore";
 import { isSamePerson, hasContentEditorAccess } from "@/lib/team";
 import { getRecurringEvent, updateRecurringEventTime, addRecurringException } from "@/lib/recurringEvents";
 
@@ -10,7 +10,7 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 async function requirePortfolioManager() {
   const session = await auth();
   if (!session) return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
-  const me = TEAM.find((m) => isSamePerson(session.user?.name, m));
+  const me = getTeam().find((m) => isSamePerson(session.user?.name, m));
   if (!hasContentEditorAccess(me)) {
     return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
   }

@@ -1,5 +1,5 @@
 import { auth } from "@/auth";
-import { TEAM } from "@/data/team";
+import { getTeam } from "@/lib/teamStore";
 import { isSamePerson, hasPortfolioManagerAccess } from "@/lib/team";
 import { SECTOR_INFO, sectorByCode } from "@/lib/sectors";
 import { getPortfolioData } from "@/lib/portfolio";
@@ -15,7 +15,7 @@ export const metadata = {
 
 export default async function CoveragePage() {
   const session = await auth();
-  const me = TEAM.find((m) => isSamePerson(session?.user?.name, m));
+  const me = getTeam().find((m) => isSamePerson(session?.user?.name, m));
   const isPortfolioManager = hasPortfolioManagerAccess(me);
   const isSectorHead = !!me?.role.includes("Sector Head");
   const canAssign = isPortfolioManager || isSectorHead;
@@ -37,8 +37,8 @@ export default async function CoveragePage() {
   }));
 
   const assignableTeam = isPortfolioManager
-    ? TEAM.map((m) => ({ name: m.name, role: m.role }))
-    : TEAM.filter((m) => m.sector === me?.sector).map((m) => ({ name: m.name, role: m.role }));
+    ? getTeam().map((m) => ({ name: m.name, role: m.role }))
+    : getTeam().filter((m) => m.sector === me?.sector).map((m) => ({ name: m.name, role: m.role }));
 
   const pendingForReview = canAssign
     ? listPendingForReviewer({

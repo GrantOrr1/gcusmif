@@ -6,8 +6,14 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useSession, signOut } from "next-auth/react";
 import { SECTOR_INFO } from "@/lib/sectors";
-import { slugifyName, isSamePerson, hasPortfolioManagerAccess } from "@/lib/team";
-import { TEAM } from "@/data/team";
+import {
+  slugifyName,
+  isSamePerson,
+  hasPortfolioManagerAccess,
+  isPortfolioManagerOnly,
+  canReviewApplications,
+} from "@/lib/team";
+import type { TeamMember } from "@/data/team";
 import Avatar from "@/components/team/Avatar";
 
 const BASE_TABS = [
@@ -26,7 +32,7 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(href + "/");
 }
 
-export default function Header() {
+export default function Header({ team }: { team: TeamMember[] }) {
   const pathname = usePathname();
   const { data: session, status } = useSession();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -95,7 +101,7 @@ export default function Header() {
     return null;
   }
 
-  const me = status === "authenticated" ? TEAM.find((m) => isSamePerson(session?.user?.name, m)) : undefined;
+  const me = status === "authenticated" ? team.find((m) => isSamePerson(session?.user?.name, m)) : undefined;
   const isPortfolioManager = !!me && hasPortfolioManagerAccess(me);
   const canSeeManagerTabs = !!me && (isPortfolioManager || me.role.includes("Sector Head"));
   // Excludes any plain-analyst tier (e.g. "Analyst", "Mentee Analyst") but not
@@ -142,6 +148,8 @@ export default function Header() {
           { href: "/news-aggregator", label: "News Aggregator" },
           { href: "/calendar", label: "Calendar" },
           ...(canSeeManagerTabs ? [{ href: "/attendance", label: "Attendance" }] : []),
+          ...(canReviewApplications(me) ? [{ href: "/review-applications", label: "Review Applications" }] : []),
+          ...(isPortfolioManagerOnly(me) ? [{ href: "/manage-team", label: "Manage Team" }] : []),
           ...(isPortfolioManager
             ? [
                 { href: "/adjust-holdings", label: "Adjust Holding Positions" },
@@ -165,7 +173,7 @@ export default function Header() {
         <Link href="/" className="flex items-center gap-2 font-semibold text-foreground">
           <SmifLogo />
           <span className="rounded-full border border-border px-1.5 py-0.5 text-[10px] font-medium text-muted">
-            Beta 3.0
+            Beta 3.1
           </span>
         </Link>
 

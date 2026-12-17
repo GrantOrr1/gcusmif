@@ -1,5 +1,5 @@
 import { auth } from "@/auth";
-import { TEAM } from "@/data/team";
+import { getTeam } from "@/lib/teamStore";
 import { isSamePerson } from "@/lib/team";
 import { SECTOR_INFO } from "@/lib/sectors";
 import { getTopRatedEquitiesForSector, getAnalystRatingDetail, type ScreenedEquity, type AnalystRatingDetail } from "@/lib/yahoo";
@@ -32,7 +32,7 @@ async function mapWithConcurrency<T, R>(
 
 export default async function YahooRatingsPage() {
   const session = await auth();
-  const me = TEAM.find((m) => isSamePerson(session?.user?.name, m));
+  const me = getTeam().find((m) => isSamePerson(session?.user?.name, m));
 
   // Excludes any plain-analyst tier (e.g. "Analyst", "Mentee Analyst") but not
   // "Senior Analyst", which does include this page.

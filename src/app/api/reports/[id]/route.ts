@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
-import { TEAM } from "@/data/team";
+import { getTeam } from "@/lib/teamStore";
 import { isSamePerson, hasPortfolioManagerAccess } from "@/lib/team";
 import { getReportUpload, deleteReportUpload, updateReportTitle } from "@/lib/reportUploads";
 
@@ -10,7 +10,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const me = TEAM.find((m) => isSamePerson(session.user?.name, m));
+  const me = getTeam().find((m) => isSamePerson(session.user?.name, m));
   if (!me) {
     return NextResponse.json({ error: "No matching team profile" }, { status: 403 });
   }
@@ -50,7 +50,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const me = TEAM.find((m) => isSamePerson(session.user?.name, m));
+  const me = getTeam().find((m) => isSamePerson(session.user?.name, m));
   if (!me) {
     return NextResponse.json({ error: "No matching team profile" }, { status: 403 });
   }

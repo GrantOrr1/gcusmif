@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
-import { TEAM } from "@/data/team";
+import { getTeam } from "@/lib/teamStore";
 import { isSamePerson, hasPortfolioManagerAccess } from "@/lib/team";
 import { getReportUpload, UPLOADS_DIR } from "@/lib/reportUploads";
 import { opensInBrowser } from "@/lib/reportTypes";
@@ -17,7 +17,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
   if (report.status !== "approved") {
     const session = await auth();
-    const me = session ? TEAM.find((m) => isSamePerson(session.user?.name, m)) : undefined;
+    const me = session ? getTeam().find((m) => isSamePerson(session.user?.name, m)) : undefined;
     const isPortfolioManager = hasPortfolioManagerAccess(me);
     const isSectorHeadOfSector = !!me?.role.includes("Sector Head") && me?.sector === report.sector;
     const isUploader = me?.name === report.uploadedBy;

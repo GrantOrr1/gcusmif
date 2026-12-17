@@ -2,9 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-
-// Midnight Arizona time (MST, no daylight saving) on Wednesday, January 6, 2027.
-const OPENS_AT = new Date("2027-01-06T00:00:00-07:00").getTime();
+import { APPLICATIONS_OPEN_AT as OPENS_AT } from "@/lib/applicationForm";
+import ApplicationForm from "./ApplicationForm";
 
 const UNITS = [
   { label: "Days", ms: 86_400_000 },
@@ -22,7 +21,7 @@ function breakdown(remaining: number): number[] {
   });
 }
 
-export default function ApplicationsCountdown() {
+export default function ApplicationsCountdown({ preview = false }: { preview?: boolean }) {
   // null until mounted, so the server render and first client render match.
   const [now, setNow] = useState<number | null>(null);
 
@@ -36,7 +35,7 @@ export default function ApplicationsCountdown() {
     };
   }, []);
 
-  const open = now !== null && now >= OPENS_AT;
+  const open = preview || (now !== null && now >= OPENS_AT);
   const values = now === null ? null : breakdown(OPENS_AT - now);
 
   return (
@@ -83,6 +82,9 @@ export default function ApplicationsCountdown() {
           </div>
         )}
 
+        {open && <ApplicationForm />}
+
+        {!open && (
         <Link
           href="/about"
           className="mt-12 inline-flex items-center gap-2 rounded-full bg-brand px-7 py-3.5 text-[16px] font-semibold text-white shadow-lg shadow-brand/25 transition-all duration-300 hover:-translate-y-0.5 hover:bg-brand-hover hover:shadow-xl"
@@ -90,6 +92,7 @@ export default function ApplicationsCountdown() {
           Read About Us
           <span aria-hidden>→</span>
         </Link>
+        )}
       </div>
     </section>
   );

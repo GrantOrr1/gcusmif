@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
-import { TEAM } from "@/data/team";
+import { getTeam } from "@/lib/teamStore";
 import { isSamePerson, hasPortfolioManagerAccess } from "@/lib/team";
 import { listPendingForReviewer } from "@/lib/ratingSubmissions";
 
 export async function GET() {
   const session = await auth();
-  const me = TEAM.find((m) => isSamePerson(session?.user?.name, m));
+  const me = getTeam().find((m) => isSamePerson(session?.user?.name, m));
   const isPortfolioManager = hasPortfolioManagerAccess(me);
   const isSectorHead = !!me?.role.includes("Sector Head");
 

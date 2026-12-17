@@ -1,5 +1,5 @@
 import { auth } from "@/auth";
-import { TEAM } from "@/data/team";
+import { getTeam } from "@/lib/teamStore";
 import { isSamePerson, hasPortfolioManagerAccess } from "@/lib/team";
 import { getSocialLinks } from "@/lib/socialLinks";
 import InstagramBadge from "@/components/team/InstagramBadge";
@@ -8,7 +8,7 @@ import SocialLinksEditor from "@/components/SocialLinksEditor";
 
 export default async function Footer() {
   const session = await auth();
-  const me = TEAM.find((m) => isSamePerson(session?.user?.name, m));
+  const me = getTeam().find((m) => isSamePerson(session?.user?.name, m));
   const canEdit = hasPortfolioManagerAccess(me);
 
   const links = getSocialLinks();

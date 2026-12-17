@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
-import { TEAM } from "@/data/team";
+import { getTeam } from "@/lib/teamStore";
 import { isSamePerson, hasPortfolioManagerAccess } from "@/lib/team";
 import { addWatchlistItem } from "@/lib/watchlistStore";
 
@@ -10,7 +10,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const me = TEAM.find((m) => isSamePerson(session.user?.name, m));
+  const me = getTeam().find((m) => isSamePerson(session.user?.name, m));
   if (!me) {
     return NextResponse.json({ error: "No matching team profile" }, { status: 403 });
   }
@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
     if (isPortfolioManager) {
       const names: string[] = [];
       for (const n of requestedAssignees) {
-        const target = TEAM.find((m) => m.name === n);
+        const target = getTeam().find((m) => m.name === n);
         if (!target) {
           return NextResponse.json({ error: `Unknown team member: ${n}` }, { status: 400 });
         }
@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
     } else if (isSectorHead) {
       const names: string[] = [];
       for (const n of requestedAssignees) {
-        const target = TEAM.find((m) => m.name === n && m.sector === me.sector);
+        const target = getTeam().find((m) => m.name === n && m.sector === me.sector);
         if (!target) {
           return NextResponse.json(
             { error: "You can only assign teammates in your own sector" },

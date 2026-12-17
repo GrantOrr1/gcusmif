@@ -2,8 +2,9 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { TEAM, type TeamMember } from "@/data/team";
+import type { TeamMember } from "@/data/team";
 import { slugifyName } from "@/lib/team";
+import { MARKETING_TEAM } from "@/lib/teamPositions";
 import Avatar from "@/components/team/Avatar";
 
 const AVATAR_SIZE = 140;
@@ -27,6 +28,16 @@ function isLeadership(role: string): boolean {
   return role.includes("Portfolio Manager") || role.includes("Sector Head");
 }
 
+/** Only on the Marketing & Outreach Team, with no sector role. */
+function isMarketingOnly(m: TeamMember): boolean {
+  return m.role === MARKETING_TEAM;
+}
+
+function marketingGroup(members: TeamMember[]): Group[] {
+  const team = members.filter((m) => m.marketingOutreach);
+  return team.length > 0 ? [{ label: MARKETING_TEAM, members: team }] : [];
+}
+
 function isSeniorAnalyst(role: string): boolean {
   return role.includes("Senior Analyst");
 }
@@ -39,8 +50,10 @@ function groupByPosition(members: TeamMember[]): Group[] {
     { label: "Senior Analysts", members: members.filter((m) => isSeniorAnalyst(m.role)) },
     {
       label: "Analysts",
-      members: members.filter((m) => !isLeadership(m.role) && !isSeniorAnalyst(m.role)),
+      members: members.filter((m) => !isLeadership(m.role) && !isSeniorAnalyst(m.role) && !isMarketingOnly(m)),
     },
+    // Last on the Position view. Members can appear here as well as in their position group above.
+    ...marketingGroup(members),
   ].filter((g) => g.members.length > 0);
 }
 
@@ -50,7 +63,7 @@ function groupBySector(members: TeamMember[]): Group[] {
     members: members.filter((m) => m.sector === sector),
   })).filter((g) => g.members.length > 0);
 
-  const unassigned = members.filter((m) => !m.sector);
+  const unassigned = members.filter((m) => !m.sector && !isMarketingOnly(m));
   if (unassigned.length > 0) groups.push({ label: "Unassigned", members: unassigned });
 
   return groups;
@@ -77,6 +90,11 @@ function TeamGrid({ members }: { members: TeamMember[] }) {
           {member.sector && !member.role.includes(member.sector) && (
             <p className="text-xs text-muted">{member.sector}</p>
           )}
+          {member.marketingOutreach && !isMarketingOnly(member) && (
+            <p className="mt-1 rounded-full bg-brand/10 px-2.5 py-0.5 text-[11px] font-medium text-brand">
+              {MARKETING_TEAM}
+            </p>
+          )}
           {member.bio && <p className="mt-1 text-sm text-muted">{member.bio}</p>}
         </Link>
       ))}
@@ -84,13 +102,22 @@ function TeamGrid({ members }: { members: TeamMember[] }) {
   );
 }
 
-export default function TeamPageClient() {
-  const [sortMode, setSortMode] = useState<"position" | "sector">("position");
+type SortMode = "position" | "sector" | "marketing";
 
-  const groups = useMemo(
-    () => (sortMode === "position" ? groupByPosition(TEAM) : groupBySector(TEAM)),
-    [sortMode]
-  );
+const SORT_MODES: { mode: SortMode; label: string }[] = [
+  { mode: "position", label: "Position" },
+  { mode: "sector", label: "Sector" },
+  { mode: "marketing", label: "Marketing & Outreach" },
+];
+
+export default function TeamPageClient({ team }: { team: TeamMember[] }) {
+  const [sortMode, setSortMode] = useState<SortMode>("position");
+
+  const groups = useMemo(() => {
+    if (sortMode === "position") return groupByPosition(team);
+    if (sortMode === "sector") return groupBySector(team);
+    return marketingGroup(team);
+  }, [sortMode, team]);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
@@ -98,27 +125,19 @@ export default function TeamPageClient() {
 
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <p className="text-xs font-medium uppercase tracking-wide text-muted">Sort by</p>
-        <div className="flex gap-2">
-          <button
-            onClick={() => setSortMode("position")}
-            className={`rounded-md px-3 py-2 text-sm font-medium ${
-              sortMode === "position"
-                ? "bg-brand text-white"
-                : "border border-border text-muted hover:text-foreground"
-            }`}
-          >
-            Position
-          </button>
-          <button
-            onClick={() => setSortMode("sector")}
-            className={`rounded-md px-3 py-2 text-sm font-medium ${
-              sortMode === "sector"
-                ? "bg-brand text-white"
-                : "border border-border text-muted hover:text-foreground"
-            }`}
-          >
-            Sector
-          </button>
+        <div className="flex flex-wrap gap-2">
+          {SORT_MODES.map(({ mode, label }) => (
+            <button
+              key={mode}
+              onClick={() => setSortMode(mode)}
+              aria-pressed={sortMode === mode}
+              className={`rounded-md px-3 py-2 text-sm font-medium ${
+                sortMode === mode ? "bg-brand text-white" : "border border-border text-muted hover:text-foreground"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
         </div>
       </div>
 

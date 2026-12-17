@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
-import { teamBySlug, isSamePerson } from "@/lib/team";
+import { isSamePerson } from "@/lib/team";
+import { teamBySlug } from "@/lib/teamStore";
 import { upsertProfileOverride } from "@/lib/profileOverrides";
 import { normalizeExternalUrl } from "@/lib/url";
 

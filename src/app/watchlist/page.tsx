@@ -1,5 +1,5 @@
 import { auth } from "@/auth";
-import { TEAM } from "@/data/team";
+import { getTeam } from "@/lib/teamStore";
 import { isSamePerson, hasPortfolioManagerAccess } from "@/lib/team";
 import { SECTOR_INFO } from "@/lib/sectors";
 import { getQuote } from "@/lib/yahoo";
@@ -16,7 +16,7 @@ export const metadata = {
 
 export default async function WatchlistPage() {
   const session = await auth();
-  const me = TEAM.find((m) => isSamePerson(session?.user?.name, m));
+  const me = getTeam().find((m) => isSamePerson(session?.user?.name, m));
 
   const canAdd = !!me;
   const isPortfolioManager = hasPortfolioManagerAccess(me);
@@ -25,9 +25,9 @@ export default async function WatchlistPage() {
   const assignableTeam = !me
     ? []
     : isPortfolioManager
-      ? TEAM
+      ? getTeam()
       : isSectorHead
-        ? TEAM.filter((m) => m.sector === me.sector)
+        ? getTeam().filter((m) => m.sector === me.sector)
         : [me];
   const restrictedSector = isSectorHead ? (me?.sector ?? undefined) : undefined;
 

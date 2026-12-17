@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
-import { TEAM } from "@/data/team";
+import { getTeam } from "@/lib/teamStore";
 import { isSamePerson, hasPortfolioManagerAccess } from "@/lib/team";
 import { getCoverageForTicker } from "@/lib/coverageStore";
 import { getWatchlistItemForTicker } from "@/lib/watchlistStore";
@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const me = TEAM.find((m) => isSamePerson(session.user?.name, m));
+  const me = getTeam().find((m) => isSamePerson(session.user?.name, m));
   if (!me) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }

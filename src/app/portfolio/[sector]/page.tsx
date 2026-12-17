@@ -4,7 +4,7 @@ import { sectorBySlug, SECTOR_INFO } from "@/lib/sectors";
 import { getPortfolioData } from "@/lib/portfolio";
 import { getPortfolioPerformance, dailyReturnFor, weeklyReturnFor } from "@/lib/performance";
 import { formatCurrency, formatPercent } from "@/lib/format";
-import { TEAM } from "@/data/team";
+import { getTeam } from "@/lib/teamStore";
 import { slugifyName } from "@/lib/team";
 import { getSectorIndustryNews } from "@/lib/industryNews";
 import KpiCard from "@/components/portfolio/KpiCard";
@@ -22,7 +22,7 @@ export default async function SectorPage({ params }: PageProps<"/portfolio/[sect
   const sectorInfo = sectorBySlug(slug);
   if (!sectorInfo) notFound();
 
-  const sectorHead = TEAM.find(
+  const sectorHead = getTeam().find(
     (m) => m.role.includes("Sector Head") && m.sector === sectorInfo.label
   );
 

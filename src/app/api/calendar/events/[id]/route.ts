@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
-import { TEAM } from "@/data/team";
+import { getTeam } from "@/lib/teamStore";
 import { isSamePerson, hasContentEditorAccess } from "@/lib/team";
 import { getCalendarEvent, deleteCalendarEvent } from "@/lib/calendarStore";
 
@@ -17,7 +17,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const me = TEAM.find((m) => isSamePerson(session.user?.name, m));
+  const me = getTeam().find((m) => isSamePerson(session.user?.name, m));
   const isPortfolioManager = hasContentEditorAccess(me);
   const isCreator = me?.name === event.createdBy;
   if (!me || !(isPortfolioManager || isCreator)) {

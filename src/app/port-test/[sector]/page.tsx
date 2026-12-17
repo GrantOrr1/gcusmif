@@ -7,7 +7,7 @@ import { getLedgerPortfolioPerformance } from "@/lib/ledgerPerformance";
 import { listAllTrades } from "@/lib/tradeLedger";
 import { dailyReturnFor, weeklyReturnFor } from "@/lib/performance";
 import { formatCurrency, formatPercent } from "@/lib/format";
-import { TEAM } from "@/data/team";
+import { getTeam } from "@/lib/teamStore";
 import { isSamePerson, hasPortfolioManagerAccess, slugifyName } from "@/lib/team";
 import { getSectorIndustryNews } from "@/lib/industryNews";
 import KpiCard from "@/components/portfolio/KpiCard";
@@ -22,7 +22,7 @@ import SectorPieChart from "@/components/portfolio/SectorPieChart";
 
 export default async function PortTestSectorPage({ params }: PageProps<"/port-test/[sector]">) {
   const session = await auth();
-  const me = TEAM.find((m) => isSamePerson(session?.user?.name, m));
+  const me = getTeam().find((m) => isSamePerson(session?.user?.name, m));
 
   if (!me || !hasPortfolioManagerAccess(me)) {
     return (
@@ -39,7 +39,7 @@ export default async function PortTestSectorPage({ params }: PageProps<"/port-te
   const sectorInfo = sectorBySlug(slug);
   if (!sectorInfo) notFound();
 
-  const sectorHead = TEAM.find(
+  const sectorHead = getTeam().find(
     (m) => m.role.includes("Sector Head") && m.sector === sectorInfo.label
   );
 

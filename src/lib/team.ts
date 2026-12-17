@@ -1,41 +1,13 @@
-import { TEAM, type TeamMember } from "@/data/team";
+import type { TeamMember } from "@/data/team";
+
+// Client-safe helpers only. Roster lookups (teamBySlug, sectorHeads, ...) live in
+// lib/teamStore.ts because they read the database.
 
 export function slugifyName(name: string): string {
   return name
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/(^-|-$)/g, "");
-}
-
-export function teamBySlug(slug: string): TeamMember | undefined {
-  return TEAM.find((m) => slugifyName(m.name) === slug);
-}
-
-function seniorityRank(role: string): number {
-  if (role.includes("Portfolio Manager")) return 0;
-  if (role.includes("Sector Head")) return 1;
-  if (role.includes("Senior Analyst")) return 2;
-  return 3;
-}
-
-function bySeniority(members: TeamMember[]): TeamMember[] {
-  return [...members].sort((a, b) => seniorityRank(a.role) - seniorityRank(b.role));
-}
-
-export function teammatesInSector(sector: string, excludeName: string): TeamMember[] {
-  return bySeniority(TEAM.filter((m) => m.sector === sector && m.name !== excludeName));
-}
-
-export function sectorHeads(): TeamMember[] {
-  return bySeniority(TEAM.filter((m) => m.role.includes("Sector Head")));
-}
-
-/** Analysts/sector head covering a given sector label; falls back to the Portfolio Manager. */
-export function coverageForSector(sector: string | undefined): TeamMember[] {
-  const inSector = bySeniority(TEAM.filter((m) => m.sector === sector));
-  if (inSector.length > 0) return inSector;
-  const pm = TEAM.find((m) => m.role === "Portfolio Manager");
-  return pm ? [pm] : [];
 }
 
 export function isSamePerson(sessionName: string | null | undefined, person: TeamMember) {
@@ -62,15 +34,30 @@ export function hasPortfolioManagerAccess(person: TeamMember | null | undefined)
 }
 
 /**
- * Maya Jacobs and Maddy Field handle marketing/content for the fund (noted
- * informally in the roster, not an official title/role change) and have been
- * granted edit access to the Calendar, Investor Thesis, and About pages
- * specifically — not the broader Portfolio Manager access those same pages'
- * other gates imply for everyone else.
+ * Reviewing applications and managing the roster are limited to the Portfolio Managers themselves
+ * (the "Portfolio Manager" title, plus Grant Orr) — narrower than
+ * hasPortfolioManagerAccess, which also covers the Alumni Advisor.
+ */
+export function isPortfolioManagerOnly(person: TeamMember | null | undefined): boolean {
+  if (!person) return false;
+  return person.role === "Portfolio Manager" || person.name === "Grant Orr";
+}
+
+/** Reviewing student applications: the Portfolio Managers (incl. Grant Orr) and every Sector Head. */
+export function canReviewApplications(person: TeamMember | null | undefined): boolean {
+  if (!person) return false;
+  return isPortfolioManagerOnly(person) || person.role.includes("Sector Head");
+}
+
+/**
+ * Members of the Marketing & Outreach Team (managed at /manage-team) handle
+ * marketing/content for the fund and get edit access to the Calendar, Investor
+ * Thesis, and About pages specifically — not the broader Portfolio Manager
+ * access those same pages' other gates imply for everyone else.
  */
 export function hasContentEditorAccess(person: TeamMember | null | undefined): boolean {
   if (!person) return false;
   return (
-    hasPortfolioManagerAccess(person) || person.name === "Maya Jacobs" || person.name === "Maddy Field"
+    hasPortfolioManagerAccess(person) || !!person.marketingOutreach
   );
 }

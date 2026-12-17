@@ -1,5 +1,5 @@
 import { auth } from "@/auth";
-import { TEAM } from "@/data/team";
+import { getTeam } from "@/lib/teamStore";
 import { isSamePerson, hasPortfolioManagerAccess } from "@/lib/team";
 import AdjustHoldingsForm from "@/components/holdings/AdjustHoldingsForm";
 
@@ -9,7 +9,7 @@ export const metadata = {
 
 export default async function AdjustHoldingsPage() {
   const session = await auth();
-  const me = TEAM.find((m) => isSamePerson(session?.user?.name, m));
+  const me = getTeam().find((m) => isSamePerson(session?.user?.name, m));
 
   if (!me || !hasPortfolioManagerAccess(me)) {
     return (

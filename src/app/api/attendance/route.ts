@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
-import { TEAM } from "@/data/team";
+import { getTeam } from "@/lib/teamStore";
 import { isSamePerson, hasPortfolioManagerAccess } from "@/lib/team";
 import {
   isValidAttendanceDate,
@@ -10,7 +10,7 @@ import {
 } from "@/lib/attendance";
 
 function getRole(name: string | null | undefined) {
-  const me = TEAM.find((m) => isSamePerson(name, m));
+  const me = getTeam().find((m) => isSamePerson(name, m));
   if (!me) return null;
   const isPortfolioManager = hasPortfolioManagerAccess(me);
   const isSectorHead = me.role.includes("Sector Head");
@@ -63,7 +63,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "records array is required" }, { status: 400 });
   }
 
-  const sectorRoster = new Set(TEAM.filter((m) => m.sector === sector).map((m) => m.name));
+  const sectorRoster = new Set(getTeam().filter((m) => m.sector === sector).map((m) => m.name));
   const clean: { name: string; status: AttendanceStatus }[] = [];
   for (const r of records) {
     if (

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
-import { TEAM } from "@/data/team";
+import { getTeam } from "@/lib/teamStore";
 import { isSamePerson, hasPortfolioManagerAccess } from "@/lib/team";
 import { insertReportUpload, saveUploadedFile, type ReportType } from "@/lib/reportUploads";
 
@@ -46,7 +46,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const me = TEAM.find((m) => isSamePerson(session.user?.name, m));
+  const me = getTeam().find((m) => isSamePerson(session.user?.name, m));
   if (!me) {
     return NextResponse.json({ error: "No matching team profile" }, { status: 403 });
   }
@@ -108,7 +108,7 @@ export async function POST(req: NextRequest) {
     try {
       const parsed = JSON.parse(rawCoAuthors);
       if (Array.isArray(parsed)) {
-        const validNames = new Set(TEAM.map((m) => m.name));
+        const validNames = new Set(getTeam().map((m) => m.name));
         coAuthors = [...new Set(parsed.filter((n): n is string => typeof n === "string" && validNames.has(n)))].filter(
           (n) => n !== me.name
         );

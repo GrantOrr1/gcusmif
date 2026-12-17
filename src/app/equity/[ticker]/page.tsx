@@ -20,7 +20,7 @@ import { getCoverageForTicker } from "@/lib/coverageStore";
 import { getCoveringPeopleForTicker } from "@/lib/tickerCoverage";
 import { getWatchlistItemForTicker } from "@/lib/watchlistStore";
 import { getUpcomingEarningsCallForTicker } from "@/lib/calendarStore";
-import { TEAM } from "@/data/team";
+import { getTeam } from "@/lib/teamStore";
 import { slugifyName } from "@/lib/team";
 import Avatar from "@/components/team/Avatar";
 import AssigneeList from "@/components/team/AssigneeList";
@@ -66,8 +66,8 @@ export default async function EquityPage({ params }: PageProps<"/equity/[ticker]
     ? { rating: coverage?.rating ?? null, targetPrice: coverage?.targetPrice ?? null, triggerPrice: coverage?.triggerPrice ?? null }
     : { rating: watchlistItem?.rating ?? null, targetPrice: watchlistItem?.targetPrice ?? null, triggerPrice: watchlistItem?.triggerPrice ?? null };
   const coverageTeam = getCoveringPeopleForTicker(ticker)
-    .map((name) => TEAM.find((m) => m.name === name))
-    .filter((m): m is (typeof TEAM)[number] => !!m);
+    .map((name) => getTeam().find((m) => m.name === name))
+    .filter((m): m is NonNullable<typeof m> => !!m);
   const upcomingEarningsCall = getUpcomingEarningsCallForTicker(ticker);
   const coveringTitle = (coverage?.assignedTo.length ?? 0) > 0 ? "Holdings Team" : "Watching";
   const edgarFilingsUrl = `https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=${encodeURIComponent(ticker)}&type=&dateb=&owner=include&count=40`;

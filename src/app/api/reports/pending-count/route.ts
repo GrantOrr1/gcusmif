@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
-import { TEAM } from "@/data/team";
+import { getTeam } from "@/lib/teamStore";
 import { isSamePerson, hasPortfolioManagerAccess } from "@/lib/team";
 import { listPendingForReviewer } from "@/lib/reportUploads";
 
 export async function GET() {
   const session = await auth();
-  const me = session ? TEAM.find((m) => isSamePerson(session.user?.name, m)) : undefined;
+  const me = session ? getTeam().find((m) => isSamePerson(session.user?.name, m)) : undefined;
   if (!me) {
     return NextResponse.json({ count: 0 });
   }

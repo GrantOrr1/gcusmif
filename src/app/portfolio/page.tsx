@@ -8,7 +8,7 @@ import {
 } from "@/lib/performance";
 import { formatCurrency, formatPercent } from "@/lib/format";
 import { SECTOR_INFO } from "@/lib/sectors";
-import { TEAM } from "@/data/team";
+import { getTeam } from "@/lib/teamStore";
 import { slugifyName } from "@/lib/team";
 import KpiCard from "@/components/portfolio/KpiCard";
 import SectorPerformancePanel from "@/components/portfolio/SectorPerformancePanel";
@@ -34,7 +34,7 @@ export default async function PortfolioPage() {
   const dailyReturn = dailyReturnFromSeries(fiveDaySeries);
   const weeklyReturn = weeklyReturnFromSeries(fiveDaySeries);
   const ytdReturn = ytdPortfolioReturn;
-  const portfolioManager = TEAM.find((m) => m.role === "Portfolio Manager");
+  const portfolioManager = getTeam().find((m) => m.role === "Portfolio Manager");
 
   const topMovers = holdings
     .map((h) => {

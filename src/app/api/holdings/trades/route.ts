@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
-import { TEAM } from "@/data/team";
+import { getTeam } from "@/lib/teamStore";
 import { isSamePerson, hasPortfolioManagerAccess } from "@/lib/team";
 import { SECTOR_INFO } from "@/lib/sectors";
 import { addTrade, listAllTrades, listTradesForTicker, type TradeSide } from "@/lib/tradeLedger";
@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const session = await auth();
-  const me = TEAM.find((m) => isSamePerson(session?.user?.name, m));
+  const me = getTeam().find((m) => isSamePerson(session?.user?.name, m));
   if (!me || !hasPortfolioManagerAccess(me)) {
     return NextResponse.json({ error: "Only the Portfolio Manager can log trades" }, { status: 403 });
   }

@@ -1,6 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs";
 import path from "node:path";
+import { TEAM_SEED } from "@/data/team";
 
 // On Railway, mount a persistent volume at this directory (or set
 // DATABASE_FILE to a path inside one) so edits survive redeploys — Railway's
@@ -184,7 +185,89 @@ if (!isBuildPhase) {
       entered_by TEXT NOT NULL,
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
+
+    CREATE TABLE IF NOT EXISTS team_members (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+      role TEXT NOT NULL,
+      sector TEXT,
+      email TEXT,
+      marketing_outreach INTEGER NOT NULL DEFAULT 0,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS accounts (
+      username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+      name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+      password_hash TEXT NOT NULL,
+      password_cipher TEXT,
+      updated_by TEXT,
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS applications (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      first_name TEXT NOT NULL,
+      last_name TEXT NOT NULL,
+      email TEXT NOT NULL UNIQUE,
+      phone TEXT NOT NULL,
+      linkedin_url TEXT,
+      major TEXT,
+      has_minor TEXT,
+      minor TEXT,
+      semesters_completed TEXT,
+      expected_graduation TEXT,
+      extracurriculars TEXT,
+      sports_teams TEXT,
+      current_work TEXT,
+      past_work TEXT,
+      interests TEXT,
+      referral_source TEXT,
+      motivation TEXT,
+      resume_file TEXT,
+      resume_file_name TEXT,
+      review_status TEXT NOT NULL DEFAULT 'new',
+      review_notes TEXT,
+      reviewed_by TEXT,
+      reviewed_at TEXT,
+      submitted_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
   `);
+
+  // Adds any question columns missing from an applications table created by an
+  // earlier version of the form. Required-ness is enforced in applicationForm.ts.
+  const applicationColumns = (db.prepare("PRAGMA table_info(applications)").all() as { name: string }[]).map(
+    (c) => c.name
+  );
+  for (const column of [
+    "linkedin_url",
+    "major",
+    "has_minor",
+    "minor",
+    "semesters_completed",
+    "expected_graduation",
+    "extracurriculars",
+    "sports_teams",
+    "current_work",
+    "past_work",
+    "interests",
+    "referral_source",
+    "motivation",
+    "resume_file",
+    "resume_file_name",
+    "review_notes",
+    "reviewed_by",
+    "reviewed_at",
+  ]) {
+    addColumnIfMissing(applicationColumns, column, `ALTER TABLE applications ADD COLUMN ${column} TEXT`);
+  }
+  addColumnIfMissing(
+    applicationColumns,
+    "review_status",
+    "ALTER TABLE applications ADD COLUMN review_status TEXT NOT NULL DEFAULT 'new'"
+  );
 
   const reportUploadColumns = (db.prepare("PRAGMA table_info(report_uploads)").all() as { name: string }[]).map(
     (c) => c.name
@@ -213,6 +296,32 @@ if (!isBuildPhase) {
   addColumnIfMissing(calendarEventColumns, "start_time", "ALTER TABLE calendar_events ADD COLUMN start_time TEXT");
   addColumnIfMissing(calendarEventColumns, "end_time", "ALTER TABLE calendar_events ADD COLUMN end_time TEXT");
   addColumnIfMissing(calendarEventColumns, "ticker", "ALTER TABLE calendar_events ADD COLUMN ticker TEXT");
+
+  // Rosters created before the Marketing & Outreach Team existed get the column,
+  // and the seed's marketing members (Maya Jacobs, Maddy Field) are put on it, once.
+  const teamColumns = (db.prepare("PRAGMA table_info(team_members)").all() as { name: string }[]).map((c) => c.name);
+  if (!teamColumns.includes("marketing_outreach")) {
+    addColumnIfMissing(
+      teamColumns,
+      "marketing_outreach",
+      "ALTER TABLE team_members ADD COLUMN marketing_outreach INTEGER NOT NULL DEFAULT 0"
+    );
+    const flag = db.prepare("UPDATE team_members SET marketing_outreach = 1 WHERE name = ?");
+    for (const m of TEAM_SEED) if (m.marketingOutreach) flag.run(m.name);
+  }
+
+  // First start against an empty roster: load the team as it was hard-coded
+  // in src/data/team.ts. INSERT OR IGNORE keeps a concurrent worker's race harmless.
+  const teamCount = (db.prepare("SELECT COUNT(*) as count FROM team_members").get() as { count: number }).count;
+  if (teamCount === 0) {
+    const insert = db.prepare(
+      `INSERT OR IGNORE INTO team_members (name, role, sector, email, marketing_outreach, sort_order)
+       VALUES (?, ?, ?, ?, ?, ?)`
+    );
+    TEAM_SEED.forEach((m, i) =>
+      insert.run(m.name, m.role, m.sector ?? null, m.email ?? null, m.marketingOutreach ? 1 : 0, i + 1)
+    );
+  }
 
   const recurringEventCount = (
     db.prepare("SELECT COUNT(*) as count FROM recurring_events").get() as { count: number }

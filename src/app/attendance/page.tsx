@@ -1,5 +1,5 @@
 import { auth } from "@/auth";
-import { TEAM } from "@/data/team";
+import { getTeam } from "@/lib/teamStore";
 import { isSamePerson, hasPortfolioManagerAccess } from "@/lib/team";
 import { SECTOR_INFO } from "@/lib/sectors";
 import AttendanceBoard from "@/components/attendance/AttendanceBoard";
@@ -10,7 +10,7 @@ export const metadata = {
 
 export default async function AttendancePage() {
   const session = await auth();
-  const me = TEAM.find((m) => isSamePerson(session?.user?.name, m));
+  const me = getTeam().find((m) => isSamePerson(session?.user?.name, m));
 
   const isPortfolioManager = hasPortfolioManagerAccess(me);
   const isSectorHead = !!me?.role.includes("Sector Head");
@@ -27,12 +27,12 @@ export default async function AttendancePage() {
   }
 
   const sectors = isPortfolioManager
-    ? SECTOR_INFO.map((s) => s.label).filter((label) => TEAM.some((m) => m.sector === label))
+    ? SECTOR_INFO.map((s) => s.label).filter((label) => getTeam().some((m) => m.sector === label))
     : [me.sector!];
 
   const sectorRosters = sectors.map((sector) => ({
     sector,
-    roster: TEAM.filter((m) => m.sector === sector).map((m) => ({ name: m.name, role: m.role })),
+    roster: getTeam().filter((m) => m.sector === sector).map((m) => ({ name: m.name, role: m.role })),
   }));
 
   return (
